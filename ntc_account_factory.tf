@@ -162,7 +162,7 @@ locals {
 # Central account vending machine for AWS Organizations
 # ===================================================================================================================
 module "ntc_account_factory" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.9.0"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.9.1"
 
   region = "eu-central-1"
   # -----------------------------------------------------------------------------------------------------------------
@@ -190,6 +190,19 @@ module "ntc_account_factory" {
 
   # CLOUDTRAIL BUCKET: CloudTrail logs for lifecycle event triggers
   account_factory_cloudtrail_bucket_name = "aws-c2-ntc-af-cloudtrail"
+
+  # OBJECT ACCESS RESTRICTION: deny object access to the baseline and artifacts buckets for all principals except
+  # the baseline pipeline roles, the principal running this module (e.g. spacelift), service-linked roles and
+  # 'account_factory_bucket_allowed_principal_arns'
+  # ⚠️  This can potentially lock you out! Any principal not on the allow list loses object access, e.g. a separate
+  # terraform plan role, local runs with SSO admin or AWS Backup with a custom role.
+  # Bucket level actions (e.g. s3:PutBucketPolicy) are not denied, so access can be recovered by updating the policy
+  account_factory_bucket_restrict_object_access = false
+  # only applies when 'account_factory_bucket_restrict_object_access' is true
+  account_factory_bucket_allowed_principal_arns = [
+    # read-only role for spacelift proposed runs (plans need object access to the baseline buckets)
+    "arn:${local.current_partition}:iam::${local.current_account_id}:role/ntc-oidc-spacelift-plan-role"
+  ]
 
   # -----------------------------------------------------------------------------------------------------------------
   # SERVICE QUOTAS - Increase Limits for Concurrent Operations
