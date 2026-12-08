@@ -458,6 +458,10 @@ module "ntc_account_factory" {
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_monitoring_reader"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_instance_profile"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["oidc_spacelift"],
+        {
+          file_name = "baseline_spacelift_plan_secrets"
+          content   = templatefile("${path.module}/files/account_baseline_spacelift_plan_secrets.tf", {})
+        },
         module.ntc_account_baseline_templates.account_baseline_terraform_files["aws_config"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["backup"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["account_hardening"],
@@ -658,6 +662,10 @@ module "ntc_account_factory" {
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_monitoring_reader"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_instance_profile"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["oidc_spacelift"],
+        {
+          file_name = "baseline_spacelift_plan_secrets"
+          content   = templatefile("${path.module}/files/account_baseline_spacelift_plan_secrets.tf", {})
+        },
         module.ntc_account_baseline_templates.account_baseline_terraform_files["oidc_github"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["aws_config"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["tfstate_backend"],
@@ -848,6 +856,10 @@ module "ntc_account_factory" {
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_monitoring_reader"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["iam_instance_profile"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["oidc_spacelift"],
+        {
+          file_name = "baseline_spacelift_plan_secrets"
+          content   = templatefile("${path.module}/files/account_baseline_spacelift_plan_secrets.tf", {})
+        },
         module.ntc_account_baseline_templates.account_baseline_terraform_files["oidc_github"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["aws_config"],
         module.ntc_account_baseline_templates.account_baseline_terraform_files["tfstate_backend"],
