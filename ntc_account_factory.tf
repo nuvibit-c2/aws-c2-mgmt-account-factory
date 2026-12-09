@@ -162,7 +162,7 @@ locals {
 # Central account vending machine for AWS Organizations
 # ===================================================================================================================
 module "ntc_account_factory" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.9.0"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.10.0"
 
   region = "eu-central-1"
   # -----------------------------------------------------------------------------------------------------------------
@@ -355,6 +355,18 @@ module "ntc_account_factory" {
   account_baseline_github_access_token      = var.account_baseline_github_access_token
   account_baseline_terraform_registry_token = var.account_baseline_terraform_registry_token
   account_baseline_terraform_registry_host  = "spacelift.io"
+
+  # -----------------------------------------------------------------------------------------------------------------
+  # MODULE REGISTRY ACCESS - S3 Read Access during 'init' (Optional)
+  # -----------------------------------------------------------------------------------------------------------------
+  # Module registries like the Nuvibit Backplane registry answer module downloads with an S3 URL. 'init' runs with
+  # the baseline pipeline role (CodeBuild role or ECS task role), which needs 's3:GetObject' on the module archives.
+  # Defaults to the Backplane registry (commercial partition, ignored in the European Sovereign Cloud).
+  # Set to [] to remove the grant or replace it with the object ARNs of your own registry mirror.
+  # -----------------------------------------------------------------------------------------------------------------
+  account_baseline_module_registry_s3_object_arns = [
+    "arn:aws:s3:eu-central-1:967170426509:accesspoint/backplane-ntc-registry-*/object/modules/*"
+  ]
 
   # -----------------------------------------------------------------------------------------------------------------
   # BASELINE STATE MIGRATION - Keep the Baseline State when an Account changes Scope or Name
