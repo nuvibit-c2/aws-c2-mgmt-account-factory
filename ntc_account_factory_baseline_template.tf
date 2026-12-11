@@ -190,11 +190,10 @@ locals {
   # spacelift oidc subjects per token scope for the stack of each account (incl. additional stacks from customer values)
   # - 'read': proposed runs (plans of unreviewed branches) and the planning phase of tracked runs without autodeploy
   # - 'write': tracked runs (apply phase), tasks, destroy and testing runs
-  # - '*': any scope, used for the admin role until it is limited to scope 'write'
   # https://docs.spacelift.io/integrations/cloud-providers/oidc#standard-claims
   # the space id is taken from the account factory stack, all aws-c2 stacks must be in the same spacelift space
   # '$${...}' is resolved by the account baseline, '${...}' by this stack
-  spacelift_oidc_subjects_encoded = { for scope in ["read", "write", "*"] : scope => <<EOT
+  spacelift_oidc_subjects_encoded = { for scope in ["read", "write"] : scope => <<EOT
 flatten([
   [
     "space:${var.spacelift_space_id}:stack:$${var.current_account_name}:*:scope:${scope}"
@@ -208,7 +207,7 @@ EOT
 }
 
 module "ntc_account_baseline_templates" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-baseline-templates?ref=4.7.0"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-baseline-templates?ref=4.7.1"
 
   # -----------------------------------------------------------------------------------------------------------------
   # ACCOUNT BASELINE TEMPLATES
@@ -576,8 +575,9 @@ module "ntc_account_baseline_templates" {
         # jenkins         = "job:JOB_NAME/master"
 
         # subjects are defined in 'local.spacelift_oidc_subjects_encoded' (top of this file)
-        # TODO: limit to scope 'write' once proposed runs use the plan role
-        subject_list_encoded = local.spacelift_oidc_subjects_encoded["*"]
+        # admin role only for token scope 'write', so code of unreviewed branches (proposed runs) cannot assume it,
+        # even when it requests this role directly with the run's oidc token
+        subject_list_encoded = local.spacelift_oidc_subjects_encoded["write"]
         # read-only role for proposed runs (plans of unreviewed branches have spacelift token scope 'read')
         # the role is selected by a spacelift hook based on the token scope (see spacelift-administration)
         additional_roles = [

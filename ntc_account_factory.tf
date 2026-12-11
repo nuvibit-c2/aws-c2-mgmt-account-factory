@@ -162,7 +162,7 @@ locals {
 # Central account vending machine for AWS Organizations
 # ===================================================================================================================
 module "ntc_account_factory" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.10.0"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.10.2"
 
   region = "eu-central-1"
   # -----------------------------------------------------------------------------------------------------------------
@@ -363,9 +363,12 @@ module "ntc_account_factory" {
   # the baseline pipeline role (CodeBuild role or ECS task role), which needs 's3:GetObject' on the module archives.
   # Defaults to the Backplane registry (commercial partition, ignored in the European Sovereign Cloud).
   # Set to [] to remove the grant or replace it with the object ARNs of your own registry mirror.
+  # Downloads through an access point need 's3:GetObject' on both the access point object and the underlying bucket
+  # object, so both ARNs are required. The values below are the module default for the Backplane registry.
   # -----------------------------------------------------------------------------------------------------------------
   account_baseline_module_registry_s3_object_arns = [
-    "arn:aws:s3:eu-central-1:967170426509:accesspoint/backplane-ntc-registry-*/object/modules/*"
+    "arn:aws:s3:eu-central-1:967170426509:accesspoint/backplane-ntc-registry-*/object/modules/*",
+    "arn:aws:s3:::backplane-ntc-registry-967170426509/modules/*",
   ]
 
   # -----------------------------------------------------------------------------------------------------------------
