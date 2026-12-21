@@ -162,7 +162,7 @@ locals {
 # Central account vending machine for AWS Organizations
 # ===================================================================================================================
 module "ntc_account_factory" {
-  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.10.2"
+  source = "github.com/nuvibit-terraform-collection/terraform-aws-ntc-account-factory?ref=2.11.0"
 
   region = "eu-central-1"
   # -----------------------------------------------------------------------------------------------------------------
@@ -356,6 +356,46 @@ module "ntc_account_factory" {
   account_baseline_terraform_registry_token = var.account_baseline_terraform_registry_token
   account_baseline_terraform_registry_host  = "spacelift.io"
 
+  # Git over SSH only trusts pinned host keys (no trust-on-first-use). The host keys of github.com, gitlab.com and
+  # bitbucket.org are pinned in the module, add the host keys of self-hosted git servers in known_hosts format.
+  account_baseline_git_ssh_known_hosts = [
+    # "git.example.com ssh-ed25519 AAAA...",
+  ]
+
+  # -----------------------------------------------------------------------------------------------------------------
+  # BASELINE SUPPLY CHAIN - Verified Terraform/OpenTofu and Provider Releases
+  # -----------------------------------------------------------------------------------------------------------------
+  # The baseline pipelines never download Terraform/OpenTofu or the pinned providers (aws, tls) from the internet.
+  # When the account factory is applied, a lambda downloads every release used in 'account_baseline_scopes', verifies
+  # the vendor signature against the public key pinned in the module and caches the release in the baseline bucket.
+  # The pipelines install from that cache. A release that fails verification fails the apply.
+  #   - Versions are selected per scope: 'terraform_version', 'aws_provider_version' and 'tls_provider_version'
+  #   - 'tls_provider_version' is optional, scopes whose baseline files use tls directly (e.g. openid_connect) get the
+  #     module default (4.4.2), set it only to use another version
+  #   - The lambda needs internet access to releases.hashicorp.com (terraform) or github.com (opentofu)
+  #   - OpenTofu installs the provider builds the OpenTofu project publishes and signs itself. A new provider version
+  #     can be available for OpenTofu later than the HashiCorp release, the apply fails until it is published
+  #   - Other providers used in a baseline are installed from their registry and are not covered
+  # -----------------------------------------------------------------------------------------------------------------
+  account_baseline_iac_binary_cache_settings = {
+    lambda_name   = "ntc-af-iac-binary-cache-lambda"
+    iam_role_name = "ntc-af-iac-binary-cache-role"
+  }
+
+  # (optional) Override a pinned public key, e.g. to pick up a vendor key rotation or expiry extension before a module
+  # release covers it. The fingerprint is the trust anchor: take it from the vendor's page, never from the downloaded
+  # key file itself. Remove the override once the module ships the new key.
+  account_baseline_iac_binary_signing_keys = {
+    # terraform = {
+    #   public_key  = file("${path.module}/files/keys/hashicorp.asc") # https://www.hashicorp.com/.well-known/pgp-key.txt
+    #   fingerprint = "C874011F0AB405110D02105534365D9472D7468F"       # https://www.hashicorp.com/trust/security
+    # }
+    # opentofu = {
+    #   public_key  = file("${path.module}/files/keys/opentofu.asc") # https://get.opentofu.org/opentofu.asc
+    #   fingerprint = "E3E6E43D84CB852EADB0051D0C0AF313E5FD9F80"      # DEFAULT_GPG_KEY_ID in https://get.opentofu.org/install-opentofu.sh
+    # }
+  }
+
   # -----------------------------------------------------------------------------------------------------------------
   # MODULE REGISTRY ACCESS - S3 Read Access during 'init' (Optional)
   # -----------------------------------------------------------------------------------------------------------------
@@ -432,6 +472,7 @@ module "ntc_account_factory" {
       terraform_parallelism = 10         # Reduce to avoid API rate limits
       terraform_version     = "1.11.6"   # https://github.com/opentofu/opentofu/releases
       aws_provider_version  = "6.41.0"   # https://github.com/hashicorp/terraform-provider-aws/releases
+      # tls_provider_version = "4.4.2"   # optional, the oidc templates use tls, so the account factory pins its default (4.4.2)
 
       # -----------------------------------------------------------------------------------------------------------------
       # Provider Default Tags - Applied to All Baseline Resources
@@ -639,6 +680,7 @@ module "ntc_account_factory" {
       terraform_parallelism = 10         # Reduce to avoid API rate limits
       terraform_version     = "1.11.6"   # https://github.com/opentofu/opentofu/releases
       aws_provider_version  = "6.41.0"   # https://github.com/hashicorp/terraform-provider-aws/releases
+      # tls_provider_version = "4.4.2"   # optional, the oidc templates use tls, so the account factory pins its default (4.4.2)
 
       # -----------------------------------------------------------------------------------------------------------------
       # Provider Default Tags - Applied to All Baseline Resources
@@ -833,6 +875,7 @@ module "ntc_account_factory" {
       terraform_parallelism = 10         # Reduce to avoid API rate limits
       terraform_version     = "1.11.6"   # https://github.com/opentofu/opentofu/releases
       aws_provider_version  = "6.41.0"   # https://github.com/hashicorp/terraform-provider-aws/releases
+      # tls_provider_version = "4.4.2"   # optional, the oidc templates use tls, so the account factory pins its default (4.4.2)
 
       # -----------------------------------------------------------------------------------------------------------------
       # Provider Default Tags - Applied to All Baseline Resources
